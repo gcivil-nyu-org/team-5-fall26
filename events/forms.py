@@ -117,6 +117,8 @@ class EventListingForm(forms.ModelForm):
             self.add_error("start_time", "Choose a start time in the future.")
         if start and end and end <= start:
             self.add_error("end_time", "The end time must be after the start time.")
+        elif end and "end_time" in self.changed_data and end <= now:
+            self.add_error("end_time", "Choose an end time in the future.")
         days_ahead = settings.EVENT_MAX_DAYS_AHEAD
         latest = now + timedelta(days=days_ahead)
         window = (

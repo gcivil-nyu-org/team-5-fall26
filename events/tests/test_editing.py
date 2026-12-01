@@ -271,6 +271,34 @@ class EventUpdateViewTests(EditTestCase):
         response = self.client.post(url, self.edit_data(ongoing, start_time=earlier))
         self.assertContains(response, "Choose a start time in the future.")
 
+    def test_ongoing_event_cannot_be_ended_by_editing(self):
+        """Moving the end into the past must not end an ongoing event."""
+        now = timezone.now().replace(second=0, microsecond=0)
+        ongoing = self.hosted(
+            "ongoing-end",
+            start_time=now - timedelta(hours=2),
+            end_time=now + timedelta(hours=2),
+        )
+        original_end = ongoing.end_time
+        url = reverse("event_edit", args=[ongoing.pk])
+        self.client.force_login(self.host)
+
+        response = self.client.post(
+            url, self.edit_data(ongoing, end_time=as_input(now - timedelta(hours=1)))
+        )
+        self.assertContains(response, "Choose an end time in the future.")
+        ongoing.refresh_from_db()
+        self.assertEqual(ongoing.end_time, original_end)
+        self.assertFalse(ongoing.has_ended)
+
+        future_end = now + timedelta(hours=3)
+        response = self.client.post(
+            url, self.edit_data(ongoing, end_time=as_input(future_end))
+        )
+        self.assertEqual(response.status_code, 302)
+        ongoing.refresh_from_db()
+        self.assertEqual(ongoing.end_time, future_end)
+
 
 class HasEndedTests(EditTestCase):
     """Events know when they are over, using the same rule as the sync."""
