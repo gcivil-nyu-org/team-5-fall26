@@ -509,7 +509,7 @@
                         <h2 id="registered-heading">Attended Events</h2>
 
                         <p class="panel-description">
-                            Past events you registered for, most recent first.
+                            Past and cancelled events you registered for, most recent first.
                         </p>
 
                         {% if attended_registrations %}
@@ -521,7 +521,11 @@
                                             {% include "events/_hosted_event_summary.html" %}
 
                                             <p class="hosted-label">
-                                                Event ended
+                                                {% if event.is_cancelled %}
+                                                    Event cancelled
+                                                {% else %}
+                                                    Event ended
+                                                {% endif %}
                                                 · Party of {{ registration.party_size }}
                                                 {% if registration.my_stars %}
                                                     · <span class="my-rating" aria-label="You rated the host {{ registration.my_stars }} out of 5">You rated ★ {{ registration.my_stars }}</span>
@@ -545,7 +549,7 @@
                             </ul>
                         {% else %}
                             <p class="empty-state">
-                                Events you register for will show up here after they end.
+                                Events you register for will show up here after they end or are cancelled.
                             </p>
                         {% endif %}
                     </section>
