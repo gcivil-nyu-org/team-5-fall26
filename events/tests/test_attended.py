@@ -122,7 +122,9 @@ class AttendedTabTests(TestCase):
         ]
 
         self.assertIn("Attended Events", panel)
-        self.assertIn("Past and cancelled events you registered for, most recent first.", panel)
+        self.assertIn(
+            "Past and cancelled events you registered for, most recent first.", panel
+        )
         self.assertIn("Recent Bird Count", panel)
         self.assertNotIn("Future Kayak Day", panel)
         self.assertIn("Host Cancelled Picnic", panel)
