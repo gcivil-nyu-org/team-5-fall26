@@ -178,6 +178,7 @@ class EventFilterForm(forms.Form):
     """
 
     when = forms.ChoiceField(choices=DATE_PRESETS, required=False)
+    start_only = forms.BooleanField(required=False)
     date_from = forms.DateField(
         label="From",
         required=False,
@@ -217,6 +218,7 @@ class EventFilterForm(forms.Form):
             cleaned["date_from"], cleaned["date_to"] = preset_range(
                 cleaned["when"], nyc_today()
             )
+            cleaned["start_only"] = cleaned["when"] in {"today", "weekend"}
         start, end = cleaned.get("date_from"), cleaned.get("date_to")
         if start and end and start > end:
             self.add_error("date_to", "The end date must be on or after the start.")
@@ -234,6 +236,8 @@ def filter_params(filters):
     for key in ("date_from", "date_to"):
         if filters.get(key):
             params.append((key, filters[key].isoformat()))
+    if filters.get("start_only") and filters.get("date_from"):
+        params.append(("start_only", "1"))
     if filters.get("time"):
         params.append(("time", filters["time"]))
     params.extend(("borough", slug) for slug in filters.get("borough", []))
@@ -244,12 +248,14 @@ def filter_params(filters):
 def filter_events(events, filters):
     """Narrow an event queryset to events matching every active filter.
 
-    Events count as being on a date range when they overlap it, and in a
-    time of day when they start during it in New York. Selecting several
-    boroughs or categories matches any of them.
+    Custom date ranges include overlapping events. Today and This weekend
+    match the displayed start date instead. Time of day uses the New York
+    start hour. Selecting several boroughs or categories matches any of them.
     """
     start, end = filters.get("date_from"), filters.get("date_to")
-    if start:
+    if start and filters.get("start_only"):
+        events = events.filter(start_time__gte=start_of_day(start))
+    elif start:
         events = events.filter(
             Q(end_time__gte=start_of_day(start))
             | Q(end_time__isnull=True, start_time__gte=start_of_day(start))

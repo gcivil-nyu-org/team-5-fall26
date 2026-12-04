@@ -86,7 +86,11 @@ class EventFilterFormTests(SimpleTestCase):
 
         self.assertEqual(
             filter_params(form.cleaned_data),
-            [("date_from", "2026-10-10"), ("date_to", "2026-10-10")],
+            [
+                ("date_from", "2026-10-10"),
+                ("date_to", "2026-10-10"),
+                ("start_only", "1"),
+            ],
         )
 
     def test_reversed_dates_are_rejected(self):
@@ -143,6 +147,25 @@ class FilterEventsTests(TestCase):
         self.assertCountEqual(matches, [inside, ongoing, open_ended, late])
         for event in (before, after, undated):
             self.assertNotIn(event, matches)
+
+    def test_quick_dates_exclude_earlier_start_dates(self):
+        """Today and weekend use local start dates, including on later pages."""
+        make_event("earlier", start_time=at(15, 18), end_time=at(18, 10))
+        friday = make_event("friday", start_time=at(16), end_time=at(16, 10))
+        saturday = make_event("saturday", start_time=at(17), end_time=at(17, 10))
+        sunday = make_event("sunday", start_time=at(18), end_time=at(18, 10))
+        cases = (("today", [friday]), ("weekend", [saturday, sunday]))
+        for preset, expected in cases:
+            with self.subTest(preset=preset):
+                with patch("events.filters.nyc_today", return_value=date(2099, 1, 16)):
+                    form = EventFilterForm({"when": preset})
+                    self.assertTrue(form.is_valid(), form.errors)
+                self.assertCountEqual(
+                    filter_events(Event.objects.all(), form.cleaned_data), expected
+                )
+                self.assertCountEqual(
+                    self.filtered(**dict(filter_params(form.cleaned_data))), expected
+                )
 
     def test_one_sided_date_ranges(self):
         """Only a start date or only an end date leaves the other side open."""
