@@ -288,12 +288,12 @@ class MyEventsView(LoginRequiredMixin, TemplateView):
                 and event.host_id != user.pk
                 and rating_window_open(event)
             )
-        # Attended: registrations for events that are over and weren't
-        # cancelled, most recent first. Upcoming ones are on My plans.
+        # Attended: keep ended and cancelled registrations as a history.
+        # Open upcoming registrations remain on My plans.
         context["attended_registrations"] = [
             registration
             for registration in reversed(registrations)
-            if registration.event.has_ended and not registration.event.is_cancelled
+            if registration.event.has_ended or registration.event.is_cancelled
         ]
         context["plan_days"] = plan_timeline(context["upcoming_events"], registrations)
         context["favorite_events"] = user.favorite_events.select_related("event")

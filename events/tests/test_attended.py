@@ -24,7 +24,7 @@ def make_event(guid, title, days_from_now, **fields):
 
 
 class AttendedTabTests(TestCase):
-    """Attended lists only past events the user registered for, not cancelled."""
+    """Attended keeps a history of ended and cancelled registrations."""
 
     @classmethod
     def setUpTestData(cls):
@@ -41,6 +41,12 @@ class AttendedTabTests(TestCase):
             status=Event.Status.CANCELLED,
         )
         cls.feed_cancelled = make_event("feed-cancelled", "CANCELLED: Feed Concert", -4)
+        cls.future_cancelled = make_event(
+            "future-cancelled",
+            "Cancelled Future Workshop",
+            7,
+            status=Event.Status.CANCELLED,
+        )
         cls.done = make_event("done", "Finished Cleanup", -6, status=Event.Status.DONE)
         for event, party in (
             (cls.older, 2),
@@ -48,6 +54,7 @@ class AttendedTabTests(TestCase):
             (cls.future, 3),
             (cls.host_cancelled, 1),
             (cls.feed_cancelled, 1),
+            (cls.future_cancelled, 2),
             (cls.done, 4),
         ):
             Registration.objects.create(event=event, user=cls.user, party_size=party)
@@ -61,22 +68,53 @@ class AttendedTabTests(TestCase):
         events = [r.event for r in response.context["attended_registrations"]]
         return response, events
 
-    def test_only_past_uncancelled_events_most_recent_first(self):
-        """Ended events are listed newest first; others are left out."""
+    def test_ended_and_cancelled_events_most_recent_first(self):
+        """Ended and cancelled events are listed newest first."""
         _, events = self.attended()
 
-        self.assertEqual(events, [self.recent, self.done, self.older])
+        self.assertEqual(
+            events,
+            [
+                self.future_cancelled,
+                self.recent,
+                self.host_cancelled,
+                self.feed_cancelled,
+                self.done,
+                self.older,
+            ],
+        )
 
-    def test_future_and_cancelled_events_are_not_in_attended(self):
-        """Upcoming and cancelled registrations never show under Attended."""
+    def test_open_future_event_is_not_in_history(self):
+        """An upcoming registration stays in My plans until it ends or cancels."""
         _, events = self.attended()
 
-        for event in (self.future, self.host_cancelled, self.feed_cancelled):
-            with self.subTest(event=event.title):
-                self.assertNotIn(event, events)
+        self.assertNotIn(self.future, events)
+
+    def test_registration_remains_visible_after_host_cancels(self):
+        """A cancelled registration stays visible but cannot be rated."""
+        self.future.status = Event.Status.CANCELLED
+        self.future.save()
+
+        response, events = self.attended()
+        self.assertIn(self.future, events)
+        registration = next(
+            r
+            for r in response.context["attended_registrations"]
+            if r.event_id == self.future.pk
+        )
+        self.assertFalse(registration.can_rate)
+        planned = [
+            plan["event"]
+            for _, plans in response.context["plan_days"]
+            for plan in plans
+        ]
+        self.assertNotIn(self.future, planned)
+        self.assertTrue(
+            Registration.objects.filter(user=self.user, event=self.future).exists()
+        )
 
     def test_attended_panel_text(self):
-        """The panel is titled Attended Events and labels each event as ended."""
+        """The panel distinguishes ended events from cancelled ones."""
         response, _ = self.attended()
         html = response.content.decode()
         panel = html[
@@ -84,12 +122,15 @@ class AttendedTabTests(TestCase):
         ]
 
         self.assertIn("Attended Events", panel)
-        self.assertIn("Past events you registered for, most recent first.", panel)
+        self.assertIn(
+            "Past and cancelled events you registered for, most recent first.", panel
+        )
         self.assertIn("Recent Bird Count", panel)
         self.assertNotIn("Future Kayak Day", panel)
-        self.assertNotIn("Host Cancelled Picnic", panel)
-        self.assertNotIn("CANCELLED: Feed Concert", panel)
-        self.assertNotIn("Event cancelled", panel)
+        self.assertIn("Host Cancelled Picnic", panel)
+        self.assertIn("CANCELLED: Feed Concert", panel)
+        self.assertIn("Cancelled Future Workshop", panel)
+        self.assertEqual(panel.count("Event cancelled"), 3)
         self.assertEqual(panel.count("Event ended"), 3)
 
     def test_upcoming_registration_still_shows_on_my_plans(self):
@@ -111,5 +152,6 @@ class AttendedTabTests(TestCase):
 
         self.assertEqual(events, [])
         self.assertContains(
-            response, "Events you register for will show up here after they end."
+            response,
+            "Events you register for will show up here after they end or are cancelled.",
         )
