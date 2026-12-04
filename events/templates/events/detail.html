@@ -15,6 +15,7 @@
     <script src="{% static 'events/calendar-menu.js' %}" defer></script>
     <link rel="stylesheet" href="{% static 'events/share-event.css' %}">
     <script src="{% static 'events/share-event.js' %}" defer></script>
+    <script src="{% static 'events/single-submit.js' %}" defer></script>
 
 
 <style>
@@ -1183,6 +1184,7 @@
                 class="community-form"
                 method="post"
                 action="{% url 'create_event_post' event.pk %}"
+                data-single-submit
             >
                 {% csrf_token %}
 
@@ -1262,6 +1264,7 @@
                                 class="community-form"
                                 method="post"
                                 action="{% url 'create_event_reply' post.pk %}"
+                                data-single-submit
                             >
                                 {% csrf_token %}
 

@@ -1,5 +1,7 @@
 """Views for event interests, discussions, and contact requests."""
 
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -22,6 +24,7 @@ from .models import (
     Event,
     EventInterest,
     EventPost,
+    EventReply,
     Notification,
 )
 from .notifications import notify_contact_accepted, notify_contact_request
@@ -33,6 +36,26 @@ CLOSED_EVENT = (
 CANCELLED_DISCUSSION = "This event was cancelled, so new comments are closed."
 
 INVALID_ACTION = "That action isn't available. Please try again."
+
+# A double click (or a retry on a slow connection) sends the same text twice
+# within moments. Identical text from the same author inside this window is
+# treated as the same submission instead of a second comment.
+DUPLICATE_WINDOW = timedelta(seconds=10)
+
+
+def lock_author(user):
+    """Serialize one user's submissions inside the current transaction.
+
+    Two requests from a double click can run at the same time. Without a lock
+    both would pass the duplicate check before either saved, so the second one
+    waits here until the first has committed.
+    """
+    User.objects.select_for_update().get(pk=user.pk)
+
+
+def recent_cutoff():
+    """Return the oldest creation time still counted as a duplicate."""
+    return timezone.now() - DUPLICATE_WINDOW
 
 
 def event_detail_url(event_id):
@@ -128,11 +151,25 @@ def create_event_post(request, event_id):
     form = EventPostForm(request.POST)
 
     if form.is_valid():
-        post = form.save(commit=False)
-        post.event = event
-        post.author = request.user
-        post.save()
-        messages.success(request, "Comment posted.")
+        with transaction.atomic():
+            lock_author(request.user)
+            is_duplicate = EventPost.objects.filter(
+                event=event,
+                author=request.user,
+                body=form.cleaned_data["body"],
+                created_at__gte=recent_cutoff(),
+            ).exists()
+
+            if not is_duplicate:
+                post = form.save(commit=False)
+                post.event = event
+                post.author = request.user
+                post.save()
+
+        # The first request already queued "Comment posted."; a repeat stays
+        # quiet so a double click shows one confirmation, not two.
+        if not is_duplicate:
+            messages.success(request, "Comment posted.")
     else:
         messages.error(
             request,
@@ -159,14 +196,24 @@ def create_event_reply(request, post_id):
 
     if form.is_valid():
         with transaction.atomic():
-            reply = form.save(commit=False)
-            reply.post = post
-            reply.author = request.user
-            reply.save()
+            lock_author(request.user)
+            is_duplicate = EventReply.objects.filter(
+                post=post,
+                author=request.user,
+                body=form.cleaned_data["body"],
+                created_at__gte=recent_cutoff(),
+            ).exists()
 
-            notify_thread_participants(post, request.user)
+            if not is_duplicate:
+                reply = form.save(commit=False)
+                reply.post = post
+                reply.author = request.user
+                reply.save()
 
-        messages.success(request, "Reply posted.")
+                notify_thread_participants(post, request.user)
+
+        if not is_duplicate:
+            messages.success(request, "Reply posted.")
     else:
         messages.error(
             request,
