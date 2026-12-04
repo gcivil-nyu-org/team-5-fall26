@@ -236,16 +236,20 @@ class ChangePartySizeTests(PartySizeTestCase):
             "Lucy unregistered from Sunset Yoga (a party of 3).",
         )
 
-    def test_cancelling_an_ended_event_does_not_notify(self):
+    def test_cancelling_an_ended_event_keeps_registration(self):
         Event.objects.filter(pk=self.event.pk).update(
             start_time=timezone.now() - timedelta(hours=3),
             end_time=timezone.now() - timedelta(hours=1),
         )
         self.client.force_login(self.lucy)
-        self.client.post(self.cancel_url)
+        response = self.client.post(self.cancel_url, follow=True)
 
-        self.assertFalse(Registration.objects.exists())
+        self.assertTrue(Registration.objects.exists())
         self.assertFalse(self.host_notifications().exists())
+        self.assertIn(
+            "Registration cannot be cancelled after the event ends.",
+            self.messages_of(response),
+        )
 
     def test_cancelling_when_not_registered_does_not_notify(self):
         self.client.force_login(self.sam)

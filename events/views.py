@@ -577,6 +577,12 @@ def cancel_registration(request, pk):
     ):
         next_url = reverse("event_detail", args=[event.pk])
 
+    if event.has_ended:
+        messages.error(
+            request, "Registration cannot be cancelled after the event ends."
+        )
+        return redirect(next_url)
+
     with transaction.atomic():
         registration = (
             Registration.objects.select_for_update()

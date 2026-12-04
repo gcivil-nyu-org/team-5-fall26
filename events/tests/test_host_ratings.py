@@ -270,6 +270,15 @@ class RateHostViewTests(RatingTestCase):
         """Return the toast texts on a followed response."""
         return [str(m) for m in response.context["messages"]]
 
+    def test_ended_registration_cannot_be_cancelled_before_rating(self):
+        """A direct cancellation request cannot remove rating eligibility."""
+        cancel_url = reverse("event_cancel_registration", args=[self.event.pk])
+        self.client.post(cancel_url)
+        self.assertTrue(
+            Registration.objects.filter(event=self.event, user=self.attendee).exists()
+        )
+        self.assertIsNone(rating_block_reason(self.event, self.attendee))
+
     def test_saves_new_rating(self):
         """A first rating is stored with the event's host."""
         response = self.client.post(
