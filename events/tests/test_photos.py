@@ -387,6 +387,27 @@ class AudienceTests(PhotoTestCase):
         self.assertEqual(self.client.get(self.profile_url).status_code, 302)
         self.assertEqual(self.image(photo).status_code, 200)
 
+    def test_public_photo_hides_uploader_name_when_profile_sharing_is_off(self):
+        photo = self.saved_photo(visibility="public")
+        self.member.share_profile_with_attendees = False
+        self.member.save()
+        for viewer in (None, self.friend):
+            with self.subTest(viewer=viewer):
+                self.client.logout()
+                if viewer is not None:
+                    self.client.force_login(viewer)
+                response = self.client.get(self.event_url)
+                self.assertContains(response, "By a private attendee")
+                self.assertContains(
+                    response, reverse("event_photo_image", args=[photo.pk])
+                )
+                html = response.content.decode()
+                card = html.split('<article class="photo-card">', 1)[1].split(
+                    "</article>", 1
+                )[0]
+                self.assertNotIn(self.member.get_display_name(), card)
+                self.assertNotIn(self.profile_url, card)
+
     def test_upload_eligibility_changes_do_not_remove_existing_pictures_or_controls(
         self,
     ):

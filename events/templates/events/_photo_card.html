@@ -1,9 +1,9 @@
 <article class="photo-card">
-    <a class="photo-image-link" href="{% url 'event_photo_image' photo.pk %}" data-photo-lightbox data-photo-alt="Picture from {{ photo.event.title }}, uploaded by {{ photo.uploader.get_display_name }}" data-photo-caption="Picture from {{ photo.event.title }} by {{ photo.uploader.get_display_name }}" aria-label="View picture from {{ photo.event.title }} by {{ photo.uploader.get_display_name }}">
-        <img src="{% url 'event_photo_image' photo.pk %}" alt="Picture from {{ photo.event.title }}, uploaded by {{ photo.uploader.get_display_name }}" loading="lazy" decoding="async" width="600" height="450">
+    <a class="photo-image-link" href="{% url 'event_photo_image' photo.pk %}" data-photo-lightbox data-photo-alt="Picture from {{ photo.event.title }}{% if photo.uploader.share_profile_with_attendees %}, uploaded by {{ photo.uploader.get_display_name }}{% endif %}" data-photo-caption="Picture from {{ photo.event.title }}{% if photo.uploader.share_profile_with_attendees %} by {{ photo.uploader.get_display_name }}{% endif %}" aria-label="View picture from {{ photo.event.title }}{% if photo.uploader.share_profile_with_attendees %} by {{ photo.uploader.get_display_name }}{% endif %}">
+        <img src="{% url 'event_photo_image' photo.pk %}" alt="Picture from {{ photo.event.title }}{% if photo.uploader.share_profile_with_attendees %}, uploaded by {{ photo.uploader.get_display_name }}{% endif %}" loading="lazy" decoding="async" width="600" height="450">
     </a>
     <div class="photo-card-body">
-        <p class="photo-byline">By {% if photo.uploader.share_profile_with_attendees %}<a href="{% url 'public_profile' photo.uploader.username %}">{{ photo.uploader.get_display_name }}</a>{% else %}{{ photo.uploader.get_display_name }}{% endif %}</p>
+        <p class="photo-byline">By {% if photo.uploader.share_profile_with_attendees %}<a href="{% url 'public_profile' photo.uploader.username %}">{{ photo.uploader.get_display_name }}</a>{% else %}a private attendee{% endif %}</p>
         <p class="photo-audience">{{ photo.get_visibility_display }}</p>
         {% if request.user.pk == photo.uploader_id and not viewer_banned %}
             <form class="photo-controls" method="post" action="{% url 'event_photo_visibility' photo.pk %}">
