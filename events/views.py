@@ -82,6 +82,7 @@ from .ratings import (
 )
 from .natural_search import MAX_PROMPT_LENGTH, describe_search, natural_search_url
 from .recommendations import record_search, recommended_events
+from .schedule import describe_conflicts, overlapping_registrations
 from .search import search_events
 from .similar_interests import find_similar_interest_users
 from .photos import gallery_context, uploadable_events
@@ -520,6 +521,14 @@ def register_event(request, pk):
                 messages.success(request, "Registered for this event.")
             else:
                 messages.success(request, f"Registered for {party(party_size)}.")
+            conflicts = overlapping_registrations(request.user, event)
+            if conflicts:
+                messages.warning(
+                    request,
+                    "Heads up: this overlaps with "
+                    f"{describe_conflicts(conflicts)}, which you're also "
+                    "registered for.",
+                )
         elif changing_size and party_size != previous_size:
             registration.party_size = party_size
             registration.save(update_fields=["party_size"])
@@ -757,6 +766,11 @@ class EventDetailView(DetailView):
             and context["event_accepts_registration"]
             and event.host_id != user.pk
             and current_registration is None
+        )
+        # Warn before registering for an event at the same time as one the
+        # member already registered for (#222). They can still register.
+        context["schedule_conflicts"] = (
+            overlapping_registrations(user, event) if context["can_register"] else []
         )
 
         if context["can_manage"]:

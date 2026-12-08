@@ -568,6 +568,23 @@
         gap: 0.5rem;
     }
 
+    .schedule-warning {
+        margin: 0 0 0.75rem;
+        padding: 0.75rem 0.9rem;
+        border: 1px solid #f0d58c;
+        border-left: 4px solid #c48a00;
+        border-radius: 8px;
+        background: #fff8e1;
+        color: #5c4300;
+        line-height: 1.5;
+        text-align: left;
+    }
+
+    .schedule-warning a {
+        color: inherit;
+        font-weight: 700;
+    }
+
     .register-toggle summary {
         list-style: none;
     }
@@ -780,10 +797,19 @@
                         {% elif can_register %}
                             <details class="register-toggle" id="register">
                                 <summary class="detail-button">Register for Event</summary>
+                                {% if schedule_conflicts %}
+                                    <div class="schedule-warning" role="note">
+                                        <strong>This clashes with your plans.</strong>
+                                        You're already registered for
+                                        {% timezone "America/New_York" %}{% for other in schedule_conflicts %}<a href="{% url 'event_detail' other.pk %}">{{ other.title }}</a> ({{ other.start_time|date:"M j, g:i A" }}{% if other.end_time %} – {{ other.end_time|date:"g:i A" }}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}{% endtimezone %}
+                                        at the same time. You can still register.
+                                    </div>
+                                {% endif %}
                                 <form
                                     class="party-size-form"
                                     method="post"
                                     action="{% url 'event_register' event.pk %}"
+                                    {% if schedule_conflicts %}data-schedule-conflict="You're already registered for {% for other in schedule_conflicts %}{{ other.title }}{% if not forloop.last %}, {% endif %}{% endfor %} at the same time. Register for this event anyway?"{% endif %}
                                 >
                                     {% csrf_token %}
                                     {% include "events/_party_size_select.html" with selected=1 %}
@@ -1321,6 +1347,15 @@
             // Cards link here with #register, so open the picker straight away.
             if (window.location.hash === "#register") {
                 toggle.open = true;
+            }
+            // Ask before registering for an event that clashes with another.
+            var clashing = toggle.querySelector("form[data-schedule-conflict]");
+            if (clashing) {
+                clashing.addEventListener("submit", function (event) {
+                    if (!window.confirm(clashing.dataset.scheduleConflict)) {
+                        event.preventDefault();
+                    }
+                });
             }
         })();
     </script>
