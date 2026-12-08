@@ -103,21 +103,31 @@ BOROUGH_PATTERNS = {
 # stay keywords, because full-text search finds them in titles too.
 CATEGORY_PATTERNS = {
     "kids": (
-        r"(?:kid|child|family)[- ]friendly|kids?|child(?:ren)?(?:'s)?"
-        r"|famil(?:y|ies)|toddlers?"
+        r"(?:kid|child|family)[- ]friendly|"
+        r"(?:kids?|child(?:ren)?(?:'s)?|famil(?:y|ies)|toddlers?)"
+        r"\s+(?:events?|activities|programs?)"
     ),
     "seniors": (
-        r"seniors?|older\s+adults|elderly|(?:wheelchair[- ])?accessible|wheelchair"
+        r"(?:seniors?|older\s+adults|elderly)"
+        r"\s+(?:events?|activities|programs?|classes?)"
+        r"|(?:wheelchair[- ])?accessible\s+(?:events?|activities)"
     ),
-    "fitness": r"fitness|workouts?|exercis(?:e|es|ing)",
-    "sports": r"sports?",
-    "art": r"(?<!martial )(?:arts?(?:\s+(?:and|&)\s+crafts)?|crafts?)",
-    "music-film": r"music",
-    "nature": r"nature",
-    "history": r"histor(?:y|ic|ical)",
-    "education": r"education(?:al)?",
+    "fitness": (
+        r"(?:fitness|workouts?|exercis(?:e|es|ing))"
+        r"\s+(?:classes?|events?|sessions?)"
+    ),
+    "sports": r"sports?\s+(?:events?|activities|programs?)",
+    "art": (
+        r"(?<!martial )(?:arts?(?:\s+(?:and|&)\s+crafts)?|crafts?)"
+        r"\s+(?:events?|classes?|workshops?)"
+    ),
+    "music-film": r"music\s+(?:events?|concerts?|performances?)",
+    "nature": r"nature\s+(?:events?|walks?|tours?|programs?)",
+    "history": r"histor(?:y|ic|ical)\s+(?:events?|tours?|talks?|programs?)",
+    "education": (
+        r"education(?:al)?\s+(?:events?|programs?|workshops?|talks?)"
+    ),
 }
-
 TIME_PATTERNS = {
     "morning": r"(?:in\s+the\s+)?mornings?",
     "afternoon": r"(?:in\s+the\s+)?afternoons?|noon",

@@ -155,18 +155,20 @@ class PromptRulesTests(SimpleTestCase):
     def test_audiences_and_broad_kinds_become_categories(self):
         cases = {
             "kid-friendly": "kids",
-            "for children": "kids",
-            "family": "kids",
-            "toddlers": "kids",
-            "older adults": "seniors",
-            "wheelchair accessible": "seniors",
-            "workouts": "fitness",
-            "sports": "sports",
-            "arts and crafts": "art",
-            "music": "music-film",
-            "nature": "nature",
-            "historic": "history",
-            "educational": "education",
+            "kids events": "kids",
+            "family activities": "kids",
+            "toddlers programs": "kids",
+            "seniors events": "seniors",
+            "older adults classes": "seniors",
+            "wheelchair accessible events": "seniors",
+            "fitness classes": "fitness",
+            "workouts sessions": "fitness",
+            "sports events": "sports",
+            "arts and crafts workshops": "art",
+            "music concerts": "music-film",
+            "nature walks": "nature",
+            "history tours": "history",
+            "educational programs": "education",
         }
         for prompt, expected in cases.items():
             with self.subTest(prompt):
@@ -174,7 +176,12 @@ class PromptRulesTests(SimpleTestCase):
 
                 self.assertEqual(meaning.categories, [expected])
                 self.assertEqual(meaning.keywords, "")
-
+    def test_single_words_stay_keywords(self):
+        for prompt in ("history", "fitness", "sports", "music", "nature", "family"):
+            with self.subTest(prompt):
+                meaning = parse(prompt)
+                self.assertEqual(meaning.categories, [])
+                self.assertIn(prompt, meaning.keywords)
     def test_specific_activities_stay_keywords(self):
         self.assertEqual(parse("martial arts").categories, [])
         self.assertEqual(parse("martial arts").keywords, "martial arts")
