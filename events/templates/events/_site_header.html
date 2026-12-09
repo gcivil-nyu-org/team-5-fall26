@@ -5,6 +5,7 @@
         <a class="brand{% if page == 'landing' %} active{% endif %}" href="{% url 'landing' %}"{% if page == 'landing' %} aria-current="page"{% endif %}>NYC Parks <span>Events</span></a>
 
         {% if user.is_authenticated %}
+        <script src="{% static 'accounts/private-history.js' %}"></script>
         <nav class="topbar-nav" aria-label="Main">
             {% if not viewer_banned %}<a class="nav-link{% if page == 'event_create' %} active{% endif %}" href="{% url 'event_create' %}"{% if page == 'event_create' %} aria-current="page"{% endif %}>Post an event</a>{% endif %}
             <a class="nav-link{% if page == 'my_events' %} active{% endif %}" href="{% url 'my_events' %}"{% if page == 'my_events' %} aria-current="page"{% endif %}>My events</a>

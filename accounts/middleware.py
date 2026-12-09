@@ -1,5 +1,6 @@
-"""Middleware for session expiry and banned-user submission restrictions."""
+"""Middleware for session expiry, private pages, and submission restrictions."""
 
+from django.utils.cache import add_never_cache_headers
 from django.utils.deprecation import MiddlewareMixin
 
 from .ban_responses import banned_response
@@ -66,3 +67,14 @@ class SlidingSessionMiddleware(MiddlewareMixin):
         if request.user.is_authenticated:
             # 48 hours in seconds
             request.session.set_expiry(48 * 60 * 60)
+
+
+class PrivatePageCacheMiddleware(MiddlewareMixin):
+    """Do not let HTTP caches retain personalized HTML after sign-out."""
+
+    def process_response(self, request, response):
+        user = getattr(request, "user", None)
+        content_type = response.get("Content-Type", "").split(";", 1)[0]
+        if user is not None and user.is_authenticated and content_type == "text/html":
+            add_never_cache_headers(response)
+        return response
