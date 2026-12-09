@@ -153,5 +153,6 @@ class AttendedTabTests(TestCase):
         self.assertEqual(events, [])
         self.assertContains(
             response,
-            "Events you register for will show up here after they end or are cancelled.",
+            "Events you register for will show up here after they end "
+            "or are cancelled.",
         )
