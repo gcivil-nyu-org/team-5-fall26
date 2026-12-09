@@ -1,4 +1,3 @@
-
 {% load static tz %}
 <!DOCTYPE html>
 <html lang="en">
@@ -181,6 +180,12 @@
             border-left-color: #c77d1a;
         }
 
+        /* Highlight plans that conflict with another event on the same day */
+        .plan-item.has-conflict {
+            background: #fff8e6;
+            border-left-color: #e6a817;
+        }
+
         .plan-item p {
             margin: 0;
         }
@@ -208,6 +213,12 @@
         .plan-where {
             color: #666;
             font-size: 14px;
+        }
+
+        .plan-conflict {
+            color: #b45309;
+            font-size: 13px;
+            margin-top: 4px !important;
         }
 
         .plan-badges {
@@ -390,7 +401,7 @@
                                             <ul class="plan-items">
                                                 {% for plan in plans %}
                                                     {% with event=plan.event %}
-                                                        <li class="plan-item{% if plan.hosting %} is-hosting{% endif %}">
+                                                        <li class="plan-item{% if plan.hosting %} is-hosting{% endif %}{% if plan.has_conflict %} has-conflict{% endif %}">
                                                             <p class="plan-time">
                                                                 {% timezone "America/New_York" %}
                                                                     {% if event.start_time %}{{ event.start_time|date:"g:i A" }}{% if event.end_time %} &ndash; {{ event.end_time|date:"g:i A" }}{% endif %}{% else %}Time to be announced{% endif %}
@@ -403,6 +414,11 @@
                                                                 <p class="plan-where">{{ event.location }}</p>
                                                             {% elif event.park_names %}
                                                                 <p class="plan-where">{{ event.park_names }}</p>
+                                                            {% endif %}
+                                                            {% if plan.has_conflict %}
+                                                                <p class="plan-conflict">
+                                                                    ⚠️ Overlaps with: {{ plan.conflicts_with|join:", " }}
+                                                                </p>
                                                             {% endif %}
                                                             <p class="plan-badges">
                                                                 {% if plan.hosting %}<span class="plan-badge hosting">Hosting</span>{% endif %}

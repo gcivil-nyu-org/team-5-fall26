@@ -347,6 +347,19 @@ def plan_timeline(hosted_events, registrations):
         if not days or days[-1][0] != day:
             days.append((day, []))
         days[-1][1].append(plan)
+    # Mark plans that overlap with another plan on the same day
+    for day, day_plans in days:
+        timed = [p for p in day_plans if p["event"].start_time and p["event"].end_time]
+        for i, p1 in enumerate(timed):
+            e1 = p1["event"]
+            for p2 in timed[i + 1 :]:
+                e2 = p2["event"]
+                if e1.start_time < e2.end_time and e2.start_time < e1.end_time:
+                    p1["has_conflict"] = True
+                    p2["has_conflict"] = True
+                    p1.setdefault("conflicts_with", []).append(e2.title)
+                    p2.setdefault("conflicts_with", []).append(e1.title)
+
     return days
 
 
@@ -503,6 +516,48 @@ def register_event(request, pk):
     # One-click Register buttons send no party size; only the party size
     # form can change an existing registration.
     changing_size = "party_size" in request.POST
+
+    # check time conflict
+    conflicts = []
+    if event.start_time and event.end_time:
+        user_regs = (
+            Registration.objects.filter(
+                user=request.user,
+                event__status=Event.Status.UPCOMING,
+            )
+            .exclude(event=event)
+            .select_related("event")
+        )
+
+        for reg in user_regs:
+            other = reg.event
+            if not other.is_open or other.is_cancelled:
+                continue
+            if other.start_time and other.end_time:
+                if (
+                    event.start_time < other.end_time
+                    and other.start_time < event.end_time
+                ):
+                    conflicts.append(other)
+
+    # If there are conflicts and the user has not confirmed yet,
+    # store the info in the session and return to the detail page.
+    if conflicts and request.POST.get("confirm_conflict") != "1":
+        request.session["pending_conflict"] = {
+            "event_id": event.pk,
+            "conflicts": [
+                {
+                    "pk": c.pk,
+                    "title": c.title,
+                    "start": c.start_time.isoformat() if c.start_time else None,
+                    "end": c.end_time.isoformat() if c.end_time else None,
+                }
+                for c in conflicts
+            ],
+            "party_size": party_size,
+            "next_url": next_url,
+        }
+        return redirect(detail_url)
 
     with transaction.atomic():
         registration, created = Registration.objects.select_for_update().get_or_create(
@@ -824,6 +879,10 @@ class EventDetailView(DetailView):
             if is_authenticated
             else ContactRequest.objects.none()
         )
+        # Show a schedule-conflict modal if the user just tried to register
+        pending = self.request.session.pop("pending_conflict", None)
+        if pending and pending.get("event_id") == self.object.pk:
+            context["pending_conflict"] = pending
 
         return context
 

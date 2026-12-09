@@ -1303,7 +1303,61 @@
     </section>
 </div>
 </div>
-
+    {% if pending_conflict %}
+<div id="conflict-modal" class="modal-overlay" style="display:flex;">
+  <div class="modal-box" role="dialog" aria-labelledby="conflict-title">
+    <h2 id="conflict-title">Schedule Conflict</h2>
+    <p>You are already registered for events that overlap with <strong>{{ event.title }}</strong>:</p>
+    <ul>
+      {% for c in pending_conflict.conflicts %}
+        <li>
+          <a href="{% url 'event_detail' c.pk %}">{{ c.title }}</a>
+          {% if c.start %}
+            ({% timezone "America/New_York" %}{{ c.start|date:"g:i A" }} – {{ c.end|date:"g:i A" }}{% endtimezone %})
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{% url 'event_register' event.pk %}" class="conflict-actions">
+      {% csrf_token %}
+      <input type="hidden" name="confirm_conflict" value="1">
+      <input type="hidden" name="party_size" value="{{ pending_conflict.party_size }}">
+      <input type="hidden" name="next" value="{{ pending_conflict.next_url }}">
+      <button type="submit" class="detail-button">Still register</button>
+      <button type="button" class="detail-button secondary-button"
+              onclick="document.getElementById('conflict-modal').style.display='none'">
+        Cancel
+      </button>
+    </form>
+  </div>
+</div>
+<style>
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+  }
+  .modal-box {
+    background: #fff;
+    padding: 24px;
+    border-radius: 12px;
+    max-width: 480px;
+    width: 90%;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  }
+  .modal-box h2 { margin-top: 0; }
+  .modal-box ul { margin: 12px 0; padding-left: 1.2rem; }
+  .conflict-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+</style>
+{% endif %}
     {% include "events/_site_footer.html" %}
     {% include "chatbot/widget.html" %}
 
