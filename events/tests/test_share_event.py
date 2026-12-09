@@ -15,8 +15,12 @@ class ShareEventTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         """Create two events and an account that can register."""
-        host = get_user_model().objects.create_user("sharehost", "sharehost@example.com")
-        cls.event = Event.objects.create(guid="share-walk", title="Park walk", host=host)
+        host = get_user_model().objects.create_user(
+            "sharehost", "sharehost@example.com"
+        )
+        cls.event = Event.objects.create(
+            guid="share-walk", title="Park walk", host=host
+        )
         cls.other = Event.objects.create(guid="share-yoga", title="Park yoga")
         cls.member = get_user_model().objects.create_user(
             "sharemember", "share@example.com", password="ShareTestPass123!"
