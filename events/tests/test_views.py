@@ -590,20 +590,28 @@ class RegistrationViewTests(TestCase):
         self.assertRedirects(response, self.detail_url)
         self.assertEqual(Registration.objects.count(), 1)
 
-    def test_event_without_host_accepts_registration(self):
+    def test_event_without_host_rejects_internal_registration(self):
         self.event.host = None
         self.event.save(update_fields=["host"])
 
-        response = self.client.post(self.register_url)
+        for data in ({}, {"party_size": 3, "confirm_conflict": "1"}):
+            with self.subTest(data=data):
+                response = self.client.post(self.register_url, data, follow=True)
+
+                self.assertRedirects(response, self.detail_url)
+                self.assertContains(response, "This event uses external registration.")
+                self.assertFalse(Registration.objects.exists())
+
+    def test_existing_feed_registration_cannot_change_party_size(self):
+        self.event.host = None
+        self.event.save(update_fields=["host"])
+        registration = Registration.objects.create(event=self.event, user=self.user)
+
+        response = self.client.post(self.register_url, {"party_size": 3})
 
         self.assertRedirects(response, self.detail_url)
-        self.assertTrue(
-            Registration.objects.filter(
-                event=self.event,
-                user=self.user,
-            ).exists()
-        )
-        self.assertEqual(Registration.objects.count(), 1)
+        registration.refresh_from_db()
+        self.assertEqual(registration.party_size, 1)
 
     def test_host_cannot_register_for_own_event(self):
         self.client.logout()
@@ -718,6 +726,39 @@ class EventDetailViewTests(TestCase):
         self.assertContains(response, 'href="https://example.org/yoga"')
         self.assertContains(response, 'href="https://example.org/yoga/register"')
         self.assertNotContains(response, 'target="_blank"')
+
+    def test_feed_event_only_offers_external_registration(self):
+        register_url = reverse("event_register", args=[self.event.pk])
+        user = get_user_model().objects.create_user(
+            username="feed_viewer", email="feed_viewer@example.com"
+        )
+        for signed_in in (False, True):
+            with self.subTest(signed_in=signed_in):
+                if signed_in:
+                    self.client.force_login(user)
+                response = self.client.get(self.url)
+
+                self.assertContains(response, "External Registration")
+                self.assertContains(response, 'href="https://example.org/yoga/register"')
+                self.assertNotContains(response, "Register for Event")
+                self.assertNotContains(response, "Confirm registration")
+                self.assertNotContains(response, "Log in to Register")
+                self.assertNotContains(response, f'action="{register_url}"')
+                self.assertFalse(response.context["can_register"])
+
+    def test_feed_event_without_external_url_has_no_registration_form(self):
+        self.event.registration_url = ""
+        self.event.save(update_fields=["registration_url"])
+        user = get_user_model().objects.create_user(
+            username="feed_viewer", email="feed_viewer@example.com"
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(self.url)
+
+        self.assertNotContains(response, "External Registration")
+        self.assertNotContains(response, "Register for Event")
+        self.assertFalse(response.context["can_register"])
 
     def test_missing_event_information_is_handled(self):
         """Missing optional information does not break the details page."""

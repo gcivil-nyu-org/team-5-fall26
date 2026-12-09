@@ -508,6 +508,15 @@ def register_event(request, pk):
         )
         return redirect(next_url)
 
+    # NYC Parks events are registered through the external organizer.
+    if event.host_id is None:
+        messages.error(
+            request,
+            "This event uses external registration. "
+            "Please register through the event organizer.",
+        )
+        return redirect(next_url)
+
     form = PartySizeForm(request.POST)
     if not form.is_valid():
         messages.error(request, form.errors["party_size"][0])
@@ -766,7 +775,9 @@ class EventDetailView(DetailView):
         context["host_cancelled"] = event.is_cancelled
 
         # Check whether this event accepts registrations on our platform.
-        context["event_accepts_registration"] = event.is_open and not event.is_cancelled
+        context["event_accepts_registration"] = (
+            event.host_id is not None and event.is_open and not event.is_cancelled
+        )
 
         # Offer "Add to calendar" for open events that have a start time.
         context["calendar_available"] = can_add_to_calendar(event)
@@ -881,7 +892,11 @@ class EventDetailView(DetailView):
         )
         # Show a schedule-conflict modal if the user just tried to register
         pending = self.request.session.pop("pending_conflict", None)
-        if pending and pending.get("event_id") == self.object.pk:
+        if (
+            context["event_accepts_registration"]
+            and pending
+            and pending.get("event_id") == self.object.pk
+        ):
             context["pending_conflict"] = pending
 
         return context
