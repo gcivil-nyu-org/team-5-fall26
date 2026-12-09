@@ -72,4 +72,7 @@
 </nav>
 <script src="{% static 'events/message-count.js' %}" defer></script>
 <script src="{% static 'events/bell.js' %}" defer></script>{% endif %}
+{% if page == 'landing' or page == 'search' or page == 'my_events' or page == 'archived_events' or page == 'event_detail' %}
+<script src="{% static 'events/refresh-history.js' %}" defer></script>
+{% endif %}
 {% endwith %}
