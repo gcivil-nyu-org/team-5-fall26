@@ -739,7 +739,9 @@ class EventDetailViewTests(TestCase):
                 response = self.client.get(self.url)
 
                 self.assertContains(response, "External Registration")
-                self.assertContains(response, 'href="https://example.org/yoga/register"')
+                self.assertContains(
+                    response, 'href="https://example.org/yoga/register"'
+                )
                 self.assertNotContains(response, "Register for Event")
                 self.assertNotContains(response, "Confirm registration")
                 self.assertNotContains(response, "Log in to Register")
