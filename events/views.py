@@ -259,6 +259,7 @@ def cancel_event(request, pk):
     )
 
 
+@method_decorator(never_cache, name="dispatch")
 class MyEventsView(LoginRequiredMixin, TemplateView):
     """List a user's hosted, registered, and privately saved events."""
 
@@ -302,12 +303,12 @@ class MyEventsView(LoginRequiredMixin, TemplateView):
                 and event.host_id != user.pk
                 and rating_window_open(event)
             )
-        # Attended: registrations for events that are over and weren't
-        # cancelled, most recent first. Upcoming ones are on My plans.
+        # Attended: keep ended and cancelled registrations as a history.
+        # Open upcoming registrations remain on My plans.
         context["attended_registrations"] = [
             registration
             for registration in reversed(registrations)
-            if registration.event.has_ended and not registration.event.is_cancelled
+            if registration.event.has_ended or registration.event.is_cancelled
         ]
         context["plan_days"] = plan_timeline(context["upcoming_events"], registrations)
         context["favorite_events"] = user.favorite_events.select_related("event")
@@ -505,6 +506,15 @@ def register_event(request, pk):
             request,
             "This event is no longer taking registrations. "
             "Search for another upcoming event instead.",
+        )
+        return redirect(next_url)
+
+    # NYC Parks events are registered through the external organizer.
+    if event.host_id is None:
+        messages.error(
+            request,
+            "This event uses external registration. "
+            "Please register through the event organizer.",
         )
         return redirect(next_url)
 
@@ -766,7 +776,9 @@ class EventDetailView(DetailView):
         context["host_cancelled"] = event.is_cancelled
 
         # Check whether this event accepts registrations on our platform.
-        context["event_accepts_registration"] = event.is_open and not event.is_cancelled
+        context["event_accepts_registration"] = (
+            event.host_id is not None and event.is_open and not event.is_cancelled
+        )
 
         # Offer "Add to calendar" for open events that have a start time.
         context["calendar_available"] = can_add_to_calendar(event)
@@ -881,7 +893,11 @@ class EventDetailView(DetailView):
         )
         # Show a schedule-conflict modal if the user just tried to register
         pending = self.request.session.pop("pending_conflict", None)
-        if pending and pending.get("event_id") == self.object.pk:
+        if (
+            context["event_accepts_registration"]
+            and pending
+            and pending.get("event_id") == self.object.pk
+        ):
             context["pending_conflict"] = pending
 
         return context
@@ -941,6 +957,7 @@ class AboutView(TemplateView):
         return context
 
 
+@method_decorator(never_cache, name="dispatch")
 class LandingView(TemplateView):
     """Render the home page.
 
@@ -1077,6 +1094,7 @@ class EventSearchMixin:
         return context
 
 
+@method_decorator(never_cache, name="dispatch")
 class ArchivedEventsView(
     EventSearchMixin,
     LoginRequiredMixin,
@@ -1124,6 +1142,7 @@ class ArchivedEventsView(
         return context
 
 
+@method_decorator(never_cache, name="dispatch")
 class SearchView(EventSearchMixin, ListView):
     """Let any visitor search and filter upcoming events.
 

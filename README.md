@@ -212,8 +212,8 @@ EVENT_PHOTO_STORAGE=local
 EVENT_PHOTO_LOCAL_ROOT=
 ```
 
-The default directory is `private_media/event_photos/`, which Git ignores. As with
-existing profile pictures, instance-local files are lost when the server is replaced.
+The default directory is `private_media/event_photos/`, which Git ignores.
+Instance-local files are lost when the server is replaced.
 Use a persistent mounted directory or S3 when pictures need to survive replacement.
 
 To store new event pictures in S3:
@@ -237,8 +237,21 @@ Restart the application after changing configuration. `EVENT_PHOTO_STORAGE` affe
 backends does not move files. Keep the previous local directory or S3 bucket and its
 credentials available to continue reading and deleting older pictures. Changing the
 bucket name or local root also requires keeping the corresponding files available
-at the new location. Static files and existing profile pictures keep their existing
-storage configuration.
+at the new location. Static files keep their existing storage configuration.
+
+### Profile picture storage
+
+With `EVENT_PHOTO_STORAGE=s3`, profile pictures are stored in the same private
+bucket under `event_photos/profile_photos/`, so the permissions above already cover
+them. Pages link to them with short-lived signed URLs. Otherwise they are stored in
+`media/`, which Django serves only when `DJANGO_DEBUG` is on. Unlike event pictures,
+profile pictures follow the current setting, so switching backends hides pictures
+saved in the other one until they are moved.
+
+Before this storage was added, deployed profile pictures were saved inside the
+application directory and lost on the next deploy. Migration
+`accounts.0012_clear_missing_profile_photos` clears references to picture files that
+no longer exist, so those users see the default avatar and can upload again.
 
 The Elastic Beanstalk HTTP and HTTPS configurations allow 55 MiB requests for the
 maximum ten-picture batch. Other reverse proxies must allow the same request size.

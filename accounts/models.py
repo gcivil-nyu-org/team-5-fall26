@@ -5,6 +5,8 @@ from django.contrib.auth.validators import ASCIIUsernameValidator
 from django.db import models
 from django.utils import timezone
 
+from .storage import profile_photo_storage
+
 
 class AccountManager(UserManager):
     """User manager that stores email addresses in lowercase."""
@@ -58,10 +60,16 @@ class User(AbstractUser):
         help_text="Optional. 50 characters or fewer.",
     )
     profile_photo = models.ImageField(
-        "profile photo", upload_to="profile_photos/", blank=True
+        "profile photo",
+        upload_to="profile_photos/",
+        storage=profile_photo_storage,
+        blank=True,
     )
     profile_photo_crop = models.ImageField(
-        "profile photo crop", upload_to="profile_photos/crops/", blank=True
+        "profile photo crop",
+        upload_to="profile_photos/crops/",
+        storage=profile_photo_storage,
+        blank=True,
     )
     profile_photo_crop_x = models.FloatField(default=0.5, editable=False)
     profile_photo_crop_y = models.FloatField(default=0.5, editable=False)

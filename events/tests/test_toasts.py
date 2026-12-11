@@ -63,6 +63,8 @@ class ToastMarkupTests(ToastTestCase):
 
     def test_success_toast_hides_itself(self):
         """Success toasts are polite status messages that fade."""
+        self.event.host = self.peer
+        self.event.save(update_fields=["host"])
         response = self.post(
             reverse("event_register", args=[self.event.pk]),
             {"party_size": 3},
@@ -363,6 +365,8 @@ class ActionToastTests(ToastTestCase):
 
     def test_cancel_registration_and_report(self):
         """Cancelling and reporting show short confirmations."""
+        self.event.host = self.peer
+        self.event.save(update_fields=["host"])
         self.post(
             reverse("event_register", args=[self.event.pk]),
             {"party_size": 1},
