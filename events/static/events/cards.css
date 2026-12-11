@@ -194,3 +194,7 @@
         transform: none;
     }
 }
+.borough-unknown {
+    color: #888;
+    font-style: italic;
+}

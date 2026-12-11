@@ -185,19 +185,27 @@
     margin-top: 40px;
 }
 
+.events-section .section-head,
 .archived-section .section-head {
     justify-content: space-between;
 }
 
 .section-link {
-    color: var(--leaf);
-    font-weight: 600;
+    color: var(--leaf-dark);
+    font-weight: 700;
+    font-size: 0.95rem;
     text-decoration: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1.5px solid var(--leaf);
+    background: #e8f5ee;
+    white-space: nowrap;
 }
 
 .section-link:hover {
-    color: var(--leaf-dark);
-    text-decoration: underline;
+    color: #fff;
+    background: var(--leaf);
+    text-decoration: none;
 }
 
 .archived-description {

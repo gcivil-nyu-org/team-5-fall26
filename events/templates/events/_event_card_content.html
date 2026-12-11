@@ -47,10 +47,19 @@
         {% endif %}
     </h3>
 
-    {% if event.location %}
-    <p class="event-where">{{ event.location }}</p>
-    {% elif event.park_names %}
-    <p class="event-where">{{ event.park_names }}</p>
+    {% if event.location or event.park_names or event.borough %}
+    <p class="event-where">
+        {% if event.location %}
+            {{ event.location }}
+        {% elif event.park_names %}
+            {{ event.park_names }}
+        {% endif %}
+        {% if event.borough %}
+            ({{ event.get_borough_display }})
+        {% else %}
+            <span class="borough-unknown"> · Borough not listed</span>
+        {% endif %}
+    </p>
     {% endif %}
 
     {% if event.description %}
