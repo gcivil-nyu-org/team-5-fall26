@@ -259,6 +259,7 @@ def cancel_event(request, pk):
     )
 
 
+@method_decorator(never_cache, name="dispatch")
 class MyEventsView(LoginRequiredMixin, TemplateView):
     """List a user's hosted, registered, and privately saved events."""
 
@@ -956,6 +957,7 @@ class AboutView(TemplateView):
         return context
 
 
+@method_decorator(never_cache, name="dispatch")
 class LandingView(TemplateView):
     """Render the home page.
 
@@ -1092,6 +1094,7 @@ class EventSearchMixin:
         return context
 
 
+@method_decorator(never_cache, name="dispatch")
 class ArchivedEventsView(
     EventSearchMixin,
     LoginRequiredMixin,
@@ -1139,6 +1142,7 @@ class ArchivedEventsView(
         return context
 
 
+@method_decorator(never_cache, name="dispatch")
 class SearchView(EventSearchMixin, ListView):
     """Let any visitor search and filter upcoming events.
 
