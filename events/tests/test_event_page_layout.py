@@ -51,7 +51,7 @@ class EventPageLayoutTests(TestCase):
             **common,
         )
         cls.plain = Event.objects.create(
-            guid="layout-plain", title="Plain walk", **common
+            guid="layout-plain", title="Plain walk", host=cls.host, **common
         )
 
     def test_panel_holds_register_calendar_and_report(self):

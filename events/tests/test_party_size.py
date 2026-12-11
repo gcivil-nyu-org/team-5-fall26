@@ -161,7 +161,7 @@ class RegisterWithPartySizeTests(PartySizeTestCase):
         self.assertFalse(Registration.objects.exists())
         self.assertFalse(self.host_notifications().exists())
 
-    def test_feed_events_have_no_host_to_notify(self):
+    def test_feed_events_reject_party_registration_without_notifying(self):
         feed_event = Event.objects.create(
             guid="parks-1",
             title="Bird Walk",
@@ -169,12 +169,11 @@ class RegisterWithPartySizeTests(PartySizeTestCase):
             content_hash="abc",
         )
 
-        self.register(4, url=reverse("event_register", args=[feed_event.pk]))
+        response = self.register(4, url=reverse("event_register", args=[feed_event.pk]))
 
-        self.assertEqual(
-            Registration.objects.get(event=feed_event, user=self.lucy).party_size, 4
-        )
+        self.assertFalse(Registration.objects.exists())
         self.assertFalse(Notification.objects.exists())
+        self.assertContains(response, "This event uses external registration.")
 
 
 class ChangePartySizeTests(PartySizeTestCase):
