@@ -463,7 +463,12 @@ class ConcurrentContactNotificationTests(TransactionTestCase):
         self.assertEqual(results, [302, 302])
         contact_request.refresh_from_db()
         self.assertIn(contact_request.status, ("accepted", "declined"))
-        self.assertIsNotNone(Notification.objects.get().read_at)
+        self.assertIsNotNone(Notification.objects.get(recipient=self.recipient).read_at)
+        # Either answer can win. Only an accepted request also tells the sender.
+        accepted = contact_request.status == ContactRequest.Status.ACCEPTED
+        self.assertEqual(
+            Notification.objects.filter(recipient=self.sender).count(), int(accepted)
+        )
 
     def test_reciprocal_requests_do_not_deadlock(self):
         """Simultaneous opposite invitations must create only one request."""
