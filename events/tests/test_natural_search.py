@@ -176,12 +176,14 @@ class PromptRulesTests(SimpleTestCase):
 
                 self.assertEqual(meaning.categories, [expected])
                 self.assertEqual(meaning.keywords, "")
+
     def test_single_words_stay_keywords(self):
         for prompt in ("history", "fitness", "sports", "music", "nature", "family"):
             with self.subTest(prompt):
                 meaning = parse(prompt)
                 self.assertEqual(meaning.categories, [])
                 self.assertIn(prompt, meaning.keywords)
+
     def test_specific_activities_stay_keywords(self):
         self.assertEqual(parse("martial arts").categories, [])
         self.assertEqual(parse("martial arts").keywords, "martial arts")

@@ -240,6 +240,7 @@ def sync_events():
     logger.info("event sync finished: %s", counts)
     return counts
 
+
 def borough_from_park_ids(park_ids):
     """Return the borough slug if all park IDs share the same prefix."""
     if not park_ids:

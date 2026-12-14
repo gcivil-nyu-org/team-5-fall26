@@ -124,9 +124,7 @@ CATEGORY_PATTERNS = {
     "music-film": r"music\s+(?:events?|concerts?|performances?)",
     "nature": r"nature\s+(?:events?|walks?|tours?|programs?)",
     "history": r"histor(?:y|ic|ical)\s+(?:events?|tours?|talks?|programs?)",
-    "education": (
-        r"education(?:al)?\s+(?:events?|programs?|workshops?|talks?)"
-    ),
+    "education": (r"education(?:al)?\s+(?:events?|programs?|workshops?|talks?)"),
 }
 TIME_PATTERNS = {
     "morning": r"(?:in\s+the\s+)?mornings?",
