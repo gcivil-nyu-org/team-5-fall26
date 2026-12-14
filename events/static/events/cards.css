@@ -198,3 +198,8 @@
     color: #888;
     font-style: italic;
 }
+.event-borough {
+    color: #237b53;
+    font-weight: 600;
+    font-size: 0.9em;
+}

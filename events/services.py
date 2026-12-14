@@ -23,6 +23,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 
 from .models import Event
+from .filters import BOROUGH_PREFIXES
 
 logger = logging.getLogger(__name__)
 
@@ -160,6 +161,7 @@ def parse_record(record):
         "location": clean_text(record.get("location"))[:300],
         "park_names": clean_text(record.get("parknames"))[:300],
         "park_ids": clean_text(record.get("parkids"))[:100],
+        "borough": borough_from_park_ids(clean_text(record.get("parkids"))),
         "categories": clean_text(record.get("categories"))[:500],
         "latitude": latitude,
         "longitude": longitude,
@@ -237,3 +239,13 @@ def sync_events():
         )
     logger.info("event sync finished: %s", counts)
     return counts
+
+def borough_from_park_ids(park_ids):
+    """Return the borough slug if all park IDs share the same prefix."""
+    if not park_ids:
+        return ""
+    prefixes = {pid[0].upper() for pid in park_ids.split() if pid}
+    for slug, prefix in BOROUGH_PREFIXES.items():
+        if prefixes == {prefix}:
+            return slug
+    return ""
